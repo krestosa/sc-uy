@@ -207,12 +207,15 @@
   function changeOrderData(e){
     e.preventDefault();
     if(cartPreview){location.href='pedir-online.html?demoComponente=order-change';return;}
-    var keyboard=window.NegraMotionInput.isKeyboard(e);closeCart();window.NegraPedido.abrir('pedir-online.html',document.activeElement,keyboard);
+    var keyboard=window.NegraMotionInput.isKeyboard(e);closeCart(true);window.NegraPedido.abrir('pedir-online.html',document.activeElement,keyboard);
   }
   function contextBlock(){return staticOrder.cartContext(orderContext,branch,changeOrderData);}
 
+  var cartCloseTimer=0;
   function openCart(trigger) {
-    if (!drawer.classList.contains('is-abierto')) { lastFocus = trigger && trigger.nodeType === 1 ? trigger : document.activeElement; lastScroll = productScroll || [window.scrollX, window.scrollY]; }
+    var reversing=!!cartCloseTimer;
+    clearTimeout(cartCloseTimer);cartCloseTimer=0;
+    if (!drawer.classList.contains('is-abierto')&&!reversing) { lastFocus = trigger && trigger.nodeType === 1 ? trigger : document.activeElement; lastScroll = productScroll || [window.scrollX, window.scrollY]; }
     renderCart();
     drawer.classList.add('is-abierto');
     backdrop.classList.add('is-visible');
@@ -222,18 +225,31 @@
     isolateCart(true);
     drawer.focus({ preventScroll: true });
   }
-  function closeCart() {
-    drawer.classList.remove('is-abierto');
-    drawer.setAttribute('aria-hidden', 'true');
-    drawer.inert = true;
-    backdrop.classList.remove('is-visible');
+  function finishCartClose() {
+    clearTimeout(cartCloseTimer);cartCloseTimer=0;
+    if(drawer.classList.contains('is-abierto'))return;
     document.documentElement.classList.remove('n-carrito-abierto');
     isolateCart(false);
     var target = lastFocus && lastFocus.isConnected && lastFocus.getClientRects().length ? lastFocus : (!bar.hidden ? bar : cards[0]);
     if (target && target.focus) { target.focus({ preventScroll: true }); }
-    if (lastScroll) window.scrollTo({left:lastScroll[0],top:lastScroll[1],behavior:"instant"});
-    lastFocus = null;lastScroll=null;productScroll=null;
+    if (lastScroll&&(Math.abs(window.scrollX-lastScroll[0])>.5||Math.abs(window.scrollY-lastScroll[1])>.5))window.scrollTo({left:lastScroll[0],top:lastScroll[1],behavior:"instant"});
+    lastFocus=null;lastScroll=null;productScroll=null;
   }
+  function closeCart(immediate) {
+    if(!drawer.classList.contains('is-abierto')&&!cartCloseTimer)return;
+    var duration=parseFloat(getComputedStyle(drawer).transitionDuration)*1000;
+    drawer.classList.remove('is-abierto');
+    drawer.setAttribute('aria-hidden','true');
+    drawer.inert=true;
+    backdrop.classList.remove('is-visible');
+    clearTimeout(cartCloseTimer);
+    if(immediate===true||!duration||window.matchMedia('(prefers-reduced-motion: reduce)').matches){finishCartClose();return;}
+    // Keep the background isolated while the visible drawer is moving.
+    cartCloseTimer=setTimeout(finishCartClose,duration+34);
+  }
+  drawer.addEventListener('transitionend',function(e){
+    if(cartCloseTimer&&e.target===drawer&&e.propertyName==='transform'&&!drawer.classList.contains('is-abierto'))finishCartClose();
+  });
   var feedbackTimer=0;
   function refreshBar() {
     var n = count(), changed = barCountValue.textContent !== String(n) && !bar.hidden;
@@ -301,7 +317,7 @@
     if(!count())return;
     var offers=window.SushiOrderOffers;
     if(!orderGrid||!offers||!offers.candidates(products).length){finishCheckout();return;}
-    closeCart();
+    closeCart(true);
     offers.openSuggestions({products:products,add:function(id){if((cart[id]||0)>=99)return false;adjust(id,1);return true;},remove:function(id){if(!cart[id])return false;adjust(id,-1);return true;},finish:finishCheckout});
   }
   function renderCart() {
@@ -506,7 +522,7 @@
     var cleanup=window.SushiPaper.attach(paper);
     paper.addEventListener('negra:salida-completa',function(){
       cleanup();paper.remove();if(productPaper===paper)productPaper=null;
-      if((!delivery||!drawer.classList.contains('is-abierto'))&&productScroll){window.scrollTo({left:productScroll[0],top:productScroll[1],behavior:'instant'});productScroll=null;}
+      if((!delivery||!drawer.classList.contains('is-abierto'))&&productScroll){if(Math.abs(window.scrollX-productScroll[0])>.5||Math.abs(window.scrollY-productScroll[1])>.5)window.scrollTo({left:productScroll[0],top:productScroll[1],behavior:'instant'});productScroll=null;}
     },{once:true});
     window.NegraModal.abrir(paper,keyboard);
     if(window.negraCarrusel)window.negraCarrusel();
@@ -553,7 +569,7 @@
     // A higher dialog owns the keyboard until it has closed.
     if (event.defaultPrevented || document.querySelector('.n-modal.is-abierto:not([inert]), .fancybox-opened') ||
         !drawer.classList.contains('is-abierto')) { return; }
-    if (event.key === 'Escape') { event.preventDefault(); closeCart(); return; }
+    if (event.key === 'Escape') { event.preventDefault(); closeCart(true); return; }
     if (event.key === 'Tab') {
       var lista = Array.prototype.filter.call(drawer.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled])'), function (el) { return el.getClientRects().length && getComputedStyle(el).visibility === 'visible'; });
       if (!lista.length) { event.preventDefault(); return; }
@@ -622,7 +638,7 @@
   window.addEventListener('pageshow',function(event){if(event.persisted)reloadCart();});
   window.addEventListener('sushi:order-reset',function(event){
     if(event.detail?.key!==KEY)return;
-    if(drawer.classList.contains('is-abierto'))closeCart();
+    if(drawer.classList.contains('is-abierto')||cartCloseTimer)closeCart(true);
     orderContext=null;
     reloadCart();
   });

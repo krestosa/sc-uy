@@ -9,19 +9,19 @@
 (function (window, document) {
   'use strict';
 
-  var abiertos = [], cerrando = new Map();
+  var abiertos = [], cerrando = new Map(), closeBarrier=null;
   var focoPrevio = {}, scrollPrevio = null, externalLayer=null, isolated=new Map();
   var ENFOCABLES = 'a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
   function porId(id) { return typeof id === 'string' ? document.getElementById(id) : id; }
 
   function bloquearScroll() {
-    if (abiertos.length) { document.body.classList.add('n-sin-scroll'); }
+    if (abiertos.length || closeBarrier) { document.body.classList.add('n-sin-scroll'); }
     else { document.body.classList.remove('n-sin-scroll'); }
   }
 
   function sincronizarCapas() {
-    var top=abiertos[abiertos.length-1]||externalLayer;
+    var top=abiertos[abiertos.length-1]||externalLayer||closeBarrier?.modal;
     // Inert only sibling branches, never an ancestor of a nested form dialog.
     var next=new Set();
     function walk(node){
@@ -37,7 +37,8 @@
     }});
     next.forEach(function(node){
       if(!isolated.has(node))isolated.set(node,{inert:node.inert,aria:node.getAttribute('aria-hidden')});
-      node.inert=true;node.setAttribute('aria-hidden','true');
+      if(!node.inert)node.inert=true;
+      if(node.getAttribute('aria-hidden')!=='true')node.setAttribute('aria-hidden','true');
     });
     abiertos.forEach(function(m,i){
       var superior=m===top;
@@ -59,8 +60,9 @@
     if(window.SushiPaper)window.SushiPaper.attach(m);
     if(teclado)m.addEventListener('pointerdown',function(){m.removeAttribute('data-paper-keyboard-open');},{once:true,capture:true});
     m.getBoundingClientRect();
-    if (!abiertos.length) scrollPrevio = [window.scrollX,window.scrollY];
-    focoPrevio[m.id] = document.activeElement;
+    if (!abiertos.length && !closeBarrier) scrollPrevio = [window.scrollX,window.scrollY];
+    focoPrevio[m.id] = closeBarrier?.previous || document.activeElement;
+    closeBarrier=null;
     abiertos.push(m);
     m.classList.add('is-abierto');
     if(window.SushiPaper)window.SushiPaper.syncBackground();
@@ -82,6 +84,10 @@
     // Firefox can otherwise sample a different transform during a CSS reversal.
     // Do not touch gesture dismissals, keyboard/reduced motion, or cart handoffs.
     var box=m.querySelector('.n-modal__caja'), frozen=null;
+    var style=getComputedStyle(m);
+    var tiempo=m.hasAttribute('data-paper-keyboard-open')||m.hasAttribute('data-paper-dismissed')||m.hasAttribute('data-paper-handoff')?0:parseFloat(style.getPropertyValue('--n-paper-exit-duration'));
+    if(!Number.isFinite(tiempo))tiempo=180;
+    var blurTiming={duration:parseFloat(style.getPropertyValue('--n-paper-close-duration'))*parseFloat(style.getPropertyValue('--n-paper-blur-fraction')),easing:style.getPropertyValue('--n-paper-blur-ease').trim()};
     if(box && !m.matches('[data-paper-dismissed],[data-paper-handoff],[data-paper-gesture-exit],[data-paper-keyboard-open]') &&
        box.getAnimations().some(function(a){return a.transitionProperty==='transform' && a.playState==='running';})){
       frozen={transform:box.style.transform,transition:box.style.transition};
@@ -97,36 +103,50 @@
       box.style.transform=frozen.transform;
       getComputedStyle(box).transform;
     }
-    if(window.SushiPaper)window.SushiPaper.syncBackground(m,false);
+    if(window.SushiPaper)window.SushiPaper.syncBackground(m,false,blurTiming);
     m.setAttribute('aria-hidden', 'true');
     m.inert = true;
     var i = abiertos.indexOf(m), eraUltimo = i === abiertos.length - 1;
     if (i > -1) { abiertos.splice(i, 1); }
-    bloquearScroll();
     var ultimo = abiertos[abiertos.length - 1];
-    sincronizarCapas();
     var previo = focoPrevio[m.id];
     delete focoPrevio[m.id];
-    if (eraUltimo && previo && previo.isConnected && (!ultimo || ultimo.contains(previo)) && (!externalLayer || ultimo || externalLayer.contains(previo))) { try { previo.focus({ preventScroll: true }); } catch (e) {} }
-    if (eraUltimo && ultimo && !ultimo.contains(document.activeElement)) {
-      var caja = ultimo.querySelector('.n-modal__caja');
-      if (caja) { caja.setAttribute('tabindex', '-1'); caja.focus({ preventScroll: true }); }
-    }
-    if (i > -1 && !abiertos.length && scrollPrevio && !externalLayer) {
-      window.scrollTo({left:scrollPrevio[0],top:scrollPrevio[1],behavior:'instant'});
-      scrollPrevio=null;
+    // Keep the underlying document inert and scroll-locked while the last
+    // animated paper exits. Releasing thousands of catalogue nodes before
+    // its first frame causes a long synchronous restyle in Gecko.
+    var defer=eraUltimo&&!ultimo&&!externalLayer&&tiempo>0&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(defer)closeBarrier={modal:m,previous:previo};
+    else {
+      bloquearScroll();sincronizarCapas();
+      restoreAfterClose(previo,eraUltimo,ultimo);
     }
     dispararEvento(m, 'negra:cerrado');
-    var tiempo=m.hasAttribute('data-paper-keyboard-open')||m.hasAttribute('data-paper-dismissed')||m.hasAttribute('data-paper-handoff')?0:parseFloat(getComputedStyle(m).getPropertyValue('--n-paper-exit-duration'));
     var timer=setTimeout(function(){
       if(cerrando.get(m)!==timer)return;
       cerrando.delete(m);
       m.removeAttribute('data-paper-closing');
       m.removeAttribute('data-paper-keyboard-open');
       if(window.SushiPaper)window.SushiPaper.syncBackground();
+      if(closeBarrier?.modal===m){
+        var previous=closeBarrier.previous;
+        closeBarrier=null;bloquearScroll();sincronizarCapas();
+        restoreAfterClose(previous,true,abiertos[abiertos.length-1]);
+      }
       dispararEvento(m,'negra:salida-completa');
-    },Number.isFinite(tiempo)?tiempo:180);
+    },tiempo);
     cerrando.set(m,timer);
+  }
+
+  function restoreAfterClose(previo,eraUltimo,ultimo) {
+    if (eraUltimo && previo && previo.isConnected && (!ultimo || ultimo.contains(previo)) && (!externalLayer || ultimo || externalLayer.contains(previo))) { try { previo.focus({ preventScroll: true }); } catch (e) {} }
+    if (eraUltimo && ultimo && !ultimo.contains(document.activeElement)) {
+      var caja = ultimo.querySelector('.n-modal__caja');
+      if (caja) { caja.setAttribute('tabindex', '-1'); caja.focus({ preventScroll: true }); }
+    }
+    if (!abiertos.length && scrollPrevio && !externalLayer && !closeBarrier) {
+      var xy=scrollPrevio;scrollPrevio=null;
+      if(Math.abs(window.scrollX-xy[0])>.5||Math.abs(window.scrollY-xy[1])>.5)window.scrollTo({left:xy[0],top:xy[1],behavior:'instant'});
+    }
   }
 
   function cerrarTodos() {

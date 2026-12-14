@@ -263,7 +263,7 @@
       clearRelease();
     };
   }
-  function syncBackground(exiting,gesture){
+  function syncBackground(exiting,gesture,timing){
     var active=Array.from(document.querySelectorAll('.n-modal.is-abierto,.n-modal[data-paper-closing]'));
     var next=new Set(), nextImages=new Set();
     var live=active.some(function(m){return m.classList.contains('is-abierto')&&!m.hasAttribute('data-paper-gesture-exit');});
@@ -271,10 +271,10 @@
     var touch=window.matchMedia('(max-width:600px),(pointer:coarse)').matches;
     if(!active.length||reduced||!touch)clearRelease();
     else if(exiting&&!live){
-      var style=getComputedStyle(exiting);
+      var style=timing?null:getComputedStyle(exiting);
       var duration=exiting.hasAttribute('data-paper-keyboard-open')||exiting.hasAttribute('data-paper-dismissed')?0:
-        parseFloat(style.getPropertyValue(gesture?'--n-paper-dismiss-duration':'--n-paper-close-duration'))*parseFloat(style.getPropertyValue('--n-paper-blur-fraction'));
-      if(duration>0&&releaseDirection!==0)animateRelease(0,duration,style.getPropertyValue('--n-paper-blur-ease').trim(),1);
+        timing?timing.duration:parseFloat(style.getPropertyValue(gesture?'--n-paper-dismiss-duration':'--n-paper-close-duration'))*parseFloat(style.getPropertyValue('--n-paper-blur-fraction'));
+      if(duration>0&&releaseDirection!==0)animateRelease(0,duration,timing?timing.easing:style.getPropertyValue('--n-paper-blur-ease').trim(),1);
       else if(!(duration>0))clearRelease();
     }else if(live&&releaseLayer&&releaseDirection!==1){
       var opened=active.find(function(m){return m.classList.contains('is-abierto')&&!m.hasAttribute('data-paper-gesture-exit');});

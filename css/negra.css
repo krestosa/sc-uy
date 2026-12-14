@@ -3004,9 +3004,17 @@ main.n-cuenta .n-aviso { margin-bottom: 16px; }
   #nEntrada[data-paper-ready] { --n-paper-error-height: 36px; }
 }
 
-/* Native papers share a fast, live background blur on touch devices.
+/* Keep the fixed-radius blur outside the animated modal opacity group.
    Filter only background branches, never an ancestor of the active paper.
-   The newsletter dialog intentionally remains inside its original form. */
+   Desktop retains its original scrim opacity; touch retains its release layer. */
+@media (min-width:601px) and (pointer:fine) {
+  .n-modal[data-paper-ready] { backdrop-filter:none; -webkit-backdrop-filter:none; }
+  .n-paper-background { filter:blur(6px); }
+  .n-entrada__fondo.n-paper-background-image::before {
+    content:""; position:absolute; inset:0; background:inherit;
+    filter:blur(6px); pointer-events:none;
+  }
+}
 @media (max-width: 600px), (pointer: coarse) {
   .n-modal {
     -webkit-backdrop-filter: none;
