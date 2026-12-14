@@ -140,6 +140,7 @@
    is supported; the bounded timer always releases it. */
 :root[data-n-font="pending"], :root[data-n-font="fallback"] {
   --n-fuente: 'Helvetica Neue', Arial, sans-serif;
+  --n-fuente-ui: var(--n-fuente);
 }
 :root[data-n-font="pending"] body { opacity: 0 !important; }
 
@@ -2589,13 +2590,15 @@ main.n-cuenta .n-aviso { margin-bottom: 16px; }
   --n-access-arrow: clamp(24px, 4vw, 32px);
   min-height: 76px; min-width: 0;
   padding: clamp(8px, 1.3vw, 16px) !important; gap: clamp(6px, 1vw, 12px);
-  flex-direction: row; align-items: center !important; text-align: left;
+  display: grid;
+  grid-template-columns: var(--n-access-icon) minmax(0, 1fr) var(--n-access-arrow);
+  align-items: center !important; text-align: left;
   font-family: var(--n-fuente); cursor: pointer;
 }
 .n-home .n-acceso--principal { grid-column: auto; }
-.n-home .n-acceso > img { margin: 0; width: var(--n-access-icon); height: var(--n-access-icon); flex: 0 0 var(--n-access-icon); }
-.n-home .n-acceso__titulo { margin: 0; font-family: var(--n-fuente-ui); font-size: clamp(16px, 2.4vw, 21px); line-height: 1.15; flex: 0 0 auto; min-width: max-content; white-space: nowrap; overflow-wrap: normal; word-break: normal; }
-.n-home .n-acceso__flecha { position: static; margin-left: auto; flex: 0 0 var(--n-access-arrow); width: var(--n-access-arrow); height: var(--n-access-arrow); }
+.n-home .n-acceso > img { margin: 0; width: var(--n-access-icon); height: var(--n-access-icon); }
+.n-home .n-acceso__titulo { margin: 0; font-family: var(--n-fuente-ui); font-size: clamp(16px, 2.4vw, 21px); line-height: 1.15; min-width: 0; white-space: nowrap; overflow-wrap: normal; word-break: normal; }
+.n-home .n-acceso__flecha { position: static; margin: 0; justify-self: end; width: var(--n-access-arrow); height: var(--n-access-arrow); }
 .n-modal__caja > .n-titulo-l {
   font-size: var(--n-modal-title-size);
   line-height: var(--n-modal-title-line);
@@ -2638,11 +2641,8 @@ main.n-cuenta .n-aviso { margin-bottom: 16px; }
     grid-template-rows: repeat(2, minmax(var(--n-home-action-row), auto));
     gap: var(--n-home-action-gap);
   }
-  .n-home .n-acceso { min-height: var(--n-home-action-row); padding: 10px !important; gap: 8px; }
-  .n-home .n-acceso__titulo { font-size: 16px; overflow-wrap: normal; }
-  .n-home .n-acceso:not(.n-acceso--principal) .n-acceso__titulo { flex: 1 1 auto; min-width: min-content; }
-  .n-home .n-acceso > img { width: 20px; height: 20px; flex-basis: 20px; }
-  .n-home .n-acceso__flecha { width: 24px; height: 24px; flex-basis: 24px; }
+  .n-home .n-acceso { --n-access-icon: 20px; --n-access-arrow: 24px; min-height: var(--n-home-action-row); padding: 10px !important; gap: 8px; }
+  .n-home .n-acceso__titulo { font-size: 16px; }
   .n-home .n-acceso[data-n-abrir="nHomeReservas"] { grid-column: 1; grid-row: 1; }
   .n-home .n-acceso[data-n-abrir="nHomeCarta"] { grid-column: 1; grid-row: 2; }
   .n-home .n-acceso--principal {
@@ -2658,8 +2658,7 @@ main.n-cuenta .n-aviso { margin-bottom: 16px; }
   .n-home .n-acceso--principal .n-acceso__flecha { margin: 0; }
 }
 @media (max-width: 360px) {
-  .n-home .n-acceso:not(.n-acceso--principal) { padding: 8px !important; gap: 6px; }
-  .n-home .n-acceso:not(.n-acceso--principal) .n-acceso__flecha { width: 20px; height: 20px; flex-basis: 20px; }
+  .n-home .n-acceso:not(.n-acceso--principal) { --n-access-arrow: 20px; padding: 8px !important; gap: 6px; }
   .n-home .n-acceso--principal { padding: 10px !important; gap: 6px; }
 }
 @media (max-width: 600px) and (max-height: 460px) {

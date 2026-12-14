@@ -16,7 +16,9 @@
     started=true;
     Promise.all([
       fonts.load('400 16px "Acumin Pro"'),
-      fonts.load('600 16px "Acumin Pro"')
+      fonts.load('600 16px "Acumin Pro"'),
+      fonts.load('400 16px "Acumin UI"'),
+      fonts.load('600 16px "Acumin UI"')
     ]).then(function(results){
       finish(results.every(function(faces){return faces.length>0&&faces.every(function(face){return face.status==='loaded';});})?'ready':'fallback');
     },function(){finish('fallback');});
