@@ -3764,7 +3764,8 @@ button.n-cart-change-button{color:var(--n-texto,#fff);text-decoration:underline;
 /* First paint: fully structured cart and category rail, no image fade on shop reload. */
 .n-cats__marco[data-boot-rail]:not([data-ready]){--n-rail-reserve:calc(var(--n-rail-lane)*2 + var(--n-rail-edge-gap));--n-rail-fade-right:16px;}
 .n-cats__marco[data-boot-rail]:not([data-ready]) .n-chip:first-child{color:var(--n-texto)!important;}
-.n-cats__marco[data-boot-rail]:not([data-ready]) .n-chip:first-child::before{content:"";position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--n-texto);}
+/* Match the runtime indicator's bottom edge from the first paint, including rail padding. */
+.n-cats__marco[data-boot-rail]:not([data-ready]) .n-chip:first-child::before{content:"";position:absolute;bottom:calc(-1 * var(--n-choice-gap));left:1.25px;right:1.25px;height:2px;background:var(--n-texto);}
 .js .n-order-grid .n-prod__foto img:not(.n-prod__sin-foto){opacity:1;transition:none;}
 .n-barra-pedido[hidden]{display:none!important;}
 
