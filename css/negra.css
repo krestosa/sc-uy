@@ -1809,9 +1809,7 @@ fieldset.n-campo legend { border: 0; margin: 0; width: auto; }
 .n-tile:hover { border-color: #fff; }
 .n-tile__titulo { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; }
 .n-tile__texto { font-size: 13px; color: var(--n-texto-apagado); }
-.n-tile--itau { background: #fff; border-color: #fff; color: #000; }
-.n-tile--itau .n-tile__texto { color: #333; font-weight: 600; }
-.n-tile--itau:hover { background: #e9e9e9; }
+.n-tile--itau .n-tile__texto { color: var(--n-texto-2); }
 .n-input--bin { font-size: 22px; letter-spacing: .18em; text-align: center; height: 56px; font-variant-numeric: tabular-nums; }
 .n-paso [data-ok] { margin-top: 14px; }
 .n-paso [data-ir-carta] { margin-top: 12px; }
@@ -2739,7 +2737,8 @@ main.n-cuenta .n-aviso { margin-bottom: 16px; }
 }
 #nEntrada .n-entrada__caja--organizada .n-paso .n-toggle { gap: var(--n-choice-gap); }
 #nEntrada .n-entrada__caja--organizada .n-paso .n-toggle label { font: 600 14px/1.2 var(--n-fuente); min-width: 0; letter-spacing: 0; padding: 8px; }
-#nEntrada .n-entrada__caja--organizada .n-paso .n-toggle input:checked + label { background: var(--n-choice-selected-bg); color: var(--n-texto); border-color: var(--n-choice-selected-border); box-shadow: var(--n-choice-selected-ring); }
+#nEntrada .n-entrada__caja--organizada .n-paso .n-toggle input:checked + label,
+.n-tile--itau { background: var(--n-choice-selected-bg); color: var(--n-texto); border-color: var(--n-choice-selected-border); box-shadow: var(--n-choice-selected-ring); }
 #nEntrada .n-entrada__caja--organizada .n-paso .n-toggle input:checked + label img { filter: none; }
 #nEntrada .n-entrada__caja--organizada .n-paso .n-toggle--3 label { font-size: 13px; padding: 6px 4px; overflow-wrap: anywhere; }
 #nEntrada .n-entrada__caja--organizada .n-paso [data-desc]:empty { display: none; }
