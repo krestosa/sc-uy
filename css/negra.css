@@ -2585,14 +2585,17 @@ main.n-cuenta .n-aviso { margin-bottom: 16px; }
 }
 .n-home .n-accesos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .n-home .n-acceso {
-  min-height: 76px; min-width: 0; padding: 16px; gap: 12px;
-  flex-direction: row; align-items: center; text-align: left;
+  --n-access-icon: clamp(20px, 3vw, 24px);
+  --n-access-arrow: clamp(24px, 4vw, 32px);
+  min-height: 76px; min-width: 0;
+  padding: clamp(8px, 1.3vw, 16px) !important; gap: clamp(6px, 1vw, 12px);
+  flex-direction: row; align-items: center !important; text-align: left;
   font-family: var(--n-fuente); cursor: pointer;
 }
 .n-home .n-acceso--principal { grid-column: auto; }
-.n-home .n-acceso > img { margin: 0; width: 24px; height: 24px; flex: 0 0 24px; }
-.n-home .n-acceso__titulo { margin: 0; font-family: var(--n-fuente-ui); font-size: 21px; line-height: 1.15; min-width: 0; overflow-wrap: anywhere; }
-.n-home .n-acceso__flecha { position: static; margin-left: auto; flex: 0 0 32px; width: 32px; height: 32px; }
+.n-home .n-acceso > img { margin: 0; width: var(--n-access-icon); height: var(--n-access-icon); flex: 0 0 var(--n-access-icon); }
+.n-home .n-acceso__titulo { margin: 0; font-family: var(--n-fuente-ui); font-size: clamp(16px, 2.4vw, 21px); line-height: 1.15; flex: 0 0 auto; min-width: max-content; white-space: nowrap; overflow-wrap: normal; word-break: normal; }
+.n-home .n-acceso__flecha { position: static; margin-left: auto; flex: 0 0 var(--n-access-arrow); width: var(--n-access-arrow); height: var(--n-access-arrow); }
 .n-modal__caja > .n-titulo-l {
   font-size: var(--n-modal-title-size);
   line-height: var(--n-modal-title-line);
@@ -2647,11 +2650,11 @@ main.n-cuenta .n-aviso { margin-bottom: 16px; }
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: 1fr auto;
-    align-items: end;
+    align-items: center;
     padding: 14px !important;
   }
   .n-home .n-acceso--principal > img { grid-column: 1 / -1; align-self: start; width: 26px; height: 26px; }
-  .n-home .n-acceso--principal .n-acceso__titulo { font-size: 18px; }
+  .n-home .n-acceso--principal .n-acceso__titulo { font-size: 18px; min-width: 0; white-space: normal; }
   .n-home .n-acceso--principal .n-acceso__flecha { margin: 0; }
 }
 @media (max-width: 360px) {
